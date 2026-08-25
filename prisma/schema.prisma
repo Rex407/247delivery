@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("POSTGRES_PRISMA_URL")
+  directUrl = env("POSTGRES_URL_NON_POOLING")
+}
+
+enum Role {
+  customer
+  vendor
+  rider
+  admin
+}
+
+enum OrderStatus {
+  pending
+  accepted
+  picked_up
+  on_the_way
+  delivered
+  cancelled
+}
+
+model User {
+  id        String    @id @default(cuid())
+  name      String
+  email     String    @unique
+  password  String
+  phone     String?
+  role      Role      @default(customer)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  products       Product[] @relation("VendorProducts")
+  ordersAsCustomer Order[] @relation("CustomerOrders")
+  ordersAsRider    Order[] @relation("RiderOrders")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  image       String?
+  category    String?
+  price       Float
+  vendorId    String?
+  vendor      User?    @relation("VendorProducts", fields: [vendorId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  customerId      String
+  customer        User        @relation("CustomerOrders", fields: [customerId], references: [id])
+  riderId         String?
+  rider           User?       @relation("RiderOrders", fields: [riderId], references: [id])
+  items           Json
+  totalAmount     Float
+  deliveryAddress String
+  paymentMethod   String
+  status          OrderStatus @default(pending)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
