@@ -73,7 +73,8 @@ Add `POSTGRES_PRISMA_URL`, `POSTGRES_URL_NON_POOLING`, and `JWT_SECRET` as Envir
 
 The original doc used Socket.IO for live order updates. Vercel's serverless functions don't hold persistent connections, so long-lived WebSocket servers don't work there. The Orders page instead **polls** `/api/orders` every 8 seconds. If you want real push updates later, swap that polling for a managed realtime service like **Pusher** or **Ably** (both have Vercel-friendly free tiers), or Vercel's own **Postgres LISTEN/NOTIFY**-based options.
 
-## What's included vs. what's next
+#
+# What's included vs. what's next
 
 **Working now:** registration/login (JWT), role selection (customer/vendor/rider/admin), product browsing, add-to-cart, checkout (address + payment method selection), order placement, order list with polling-based status refresh, role-gated API routes (only vendors/admins can create products; only riders/vendors/admins can update order status).
 
