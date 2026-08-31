@@ -15,7 +15,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-10 bg-white border-b border-neutral-200">
       <div className="max-w-6xl mx-auto flex items-center justify-between px-6 py-4">
         <Link href="/" className="text-xl font-bold tracking-tight">
-          delivery<span className="text-brand">.</span>
+          247Delivery<span className="text-brand">.</span>
         </Link>
 
         <nav className="flex items-center gap-6 text-sm font-medium">

@@ -1,14 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import ProductCard from "@/components/ProductCard";
 import { api } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { ROLE_HOME } from "@/lib/constants";
 
 export default function Home() {
+  const { user, ready } = useAuth();
+  const router = useRouter();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Vendors/riders/admins have their own dashboards — bounce them there
+  // instead of showing the customer storefront.
+  useEffect(() => {
+    if (ready && user && user.role !== "customer") {
+      router.replace(ROLE_HOME[user.role]);
+    }
+  }, [ready, user, router]);
 
   useEffect(() => {
     api
@@ -17,6 +30,8 @@ export default function Home() {
       .catch(() => setError("Couldn't load products."))
       .finally(() => setLoading(false));
   }, []);
+
+  if (ready && user && user.role !== "customer") return null;
 
   return (
     <div className="min-h-screen">

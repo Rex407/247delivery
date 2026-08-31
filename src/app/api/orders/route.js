@@ -9,11 +9,13 @@ export async function GET(req) {
   const { searchParams } = new URL(req.url);
   const status = searchParams.get("status");
 
-  // Customers see their own orders; riders see orders assigned to them;
-  // vendors/admins can see everything (no scoping applied).
+  // Customers see their own orders; riders see orders assigned to them plus
+  // unclaimed orders that are ready for pickup; vendors/admins see everything.
   const where = { ...(status ? { status } : {}) };
   if (authUser.role === "customer") where.customerId = authUser.id;
-  if (authUser.role === "rider") where.riderId = authUser.id;
+  if (authUser.role === "rider") {
+    where.OR = [{ riderId: authUser.id }, { riderId: null, status: "accepted" }];
+  }
 
   const orders = await prisma.order.findMany({
     where,

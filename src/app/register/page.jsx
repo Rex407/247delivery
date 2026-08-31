@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { ROLE_HOME } from "@/lib/constants";
 
 export default function RegisterPage() {
   const [form, setForm] = useState({
@@ -25,8 +26,8 @@ export default function RegisterPage() {
     setError("");
     setLoading(true);
     try {
-      await register(form);
-      router.push("/");
+      const user = await register(form);
+      router.push(ROLE_HOME[user.role] || "/");
     } catch (err) {
       setError(err.data?.message || "Registration failed");
     } finally {
