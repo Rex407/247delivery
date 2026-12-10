@@ -15,24 +15,46 @@ export default function Navbar() {
     <header className="sticky top-0 z-10 bg-white border-b border-neutral-200">
       <div className="max-w-6xl mx-auto flex items-center justify-between px-6 py-4">
         <Link href="/" className="text-xl font-bold tracking-tight">
-          247Delivery<span className="text-brand">.</span>
+          delivery<span className="text-brand">.</span>
         </Link>
 
         <nav className="flex items-center gap-6 text-sm font-medium">
-          <Link href="/" className="hover:text-brand">
-            Browse
-          </Link>
-          <Link href="/orders" className="hover:text-brand">
-            Orders
-          </Link>
-          <Link href="/cart" className="relative hover:text-brand">
-            <FiShoppingCart size={20} />
-            {items.length > 0 && (
-              <span className="absolute -top-2 -right-2 bg-brand text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
-                {items.length}
-              </span>
-            )}
-          </Link>
+          {(!user || user.role === "customer") && (
+            <>
+              <Link href="/" className="hover:text-brand">
+                Browse
+              </Link>
+              <Link href="/orders" className="hover:text-brand">
+                Orders
+              </Link>
+              <Link href="/cart" className="relative hover:text-brand">
+                <FiShoppingCart size={20} />
+                {items.length > 0 && (
+                  <span className="absolute -top-2 -right-2 bg-brand text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
+                    {items.length}
+                  </span>
+                )}
+              </Link>
+            </>
+          )}
+
+          {user?.role === "vendor" && (
+            <Link href="/vendor" className="hover:text-brand">
+              Vendor dashboard
+            </Link>
+          )}
+
+          {user?.role === "rider" && (
+            <Link href="/rider" className="hover:text-brand">
+              Rider dashboard
+            </Link>
+          )}
+
+          {user?.role === "admin" && (
+            <Link href="/admin" className="hover:text-brand">
+              Admin dashboard
+            </Link>
+          )}
 
           {user ? (
             <button
