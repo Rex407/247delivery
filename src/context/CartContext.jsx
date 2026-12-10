@@ -1,13 +1,13 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 
 const CartContext = createContext(null);
 
 export function CartProvider({ children }) {
   const [items, setItems] = useState([]);
 
-  const addItem = (product) => {
+  const addItem = useCallback((product) => {
     setItems((prev) => {
       const existing = prev.find((i) => i.product.id === product.id);
       if (existing) {
@@ -17,22 +17,29 @@ export function CartProvider({ children }) {
       }
       return [...prev, { product, qty: 1 }];
     });
-  };
+  }, []);
 
-  const removeItem = (productId) => {
+  const removeItem = useCallback((productId) => {
     setItems((prev) => prev.filter((i) => i.product.id !== productId));
-  };
+  }, []);
 
-  const updateQty = (productId, qty) => {
+  const updateQty = useCallback((productId, qty) => {
     setItems((prev) => prev.map((i) => (i.product.id === productId ? { ...i, qty } : i)));
-  };
+  }, []);
 
-  const clearCart = () => setItems([]);
+  const clearCart = useCallback(() => setItems([]), []);
 
-  const total = items.reduce((sum, i) => sum + i.product.price * i.qty, 0);
+  const total = useMemo(
+    () => items.reduce((sum, i) => sum + i.product.price * i.qty, 0),
+    [items]
+  );
+  const value = useMemo(
+    () => ({ items, addItem, removeItem, updateQty, clearCart, total }),
+    [items, addItem, removeItem, updateQty, clearCart, total]
+  );
 
   return (
-    <CartContext.Provider value={{ items, addItem, removeItem, updateQty, clearCart, total }}>
+    <CartContext.Provider value={value}>
       {children}
     </CartContext.Provider>
   );

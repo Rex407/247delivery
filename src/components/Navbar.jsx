@@ -13,48 +13,26 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-10 bg-white border-b border-neutral-200">
-      <div className="max-w-6xl mx-auto flex items-center justify-between px-6 py-4">
-        <Link href="/" className="text-xl font-bold tracking-tight">
-          delivery<span className="text-brand">.</span>
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6 sm:py-4">
+        <Link href="/" className="shrink-0 text-lg font-bold tracking-tight sm:text-xl">
+          247Delivery<span className="text-brand">.</span>
         </Link>
 
-        <nav className="flex items-center gap-6 text-sm font-medium">
-          {(!user || user.role === "customer") && (
-            <>
-              <Link href="/" className="hover:text-brand">
-                Browse
-              </Link>
-              <Link href="/orders" className="hover:text-brand">
-                Orders
-              </Link>
-              <Link href="/cart" className="relative hover:text-brand">
-                <FiShoppingCart size={20} />
-                {items.length > 0 && (
-                  <span className="absolute -top-2 -right-2 bg-brand text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
-                    {items.length}
-                  </span>
-                )}
-              </Link>
-            </>
-          )}
-
-          {user?.role === "vendor" && (
-            <Link href="/vendor" className="hover:text-brand">
-              Vendor dashboard
-            </Link>
-          )}
-
-          {user?.role === "rider" && (
-            <Link href="/rider" className="hover:text-brand">
-              Rider dashboard
-            </Link>
-          )}
-
-          {user?.role === "admin" && (
-            <Link href="/admin" className="hover:text-brand">
-              Admin dashboard
-            </Link>
-          )}
+        <nav className="flex items-center gap-3 text-xs font-medium sm:gap-6 sm:text-sm">
+          <Link href="/" className="hover:text-brand">
+            Browse
+          </Link>
+          <Link href="/orders" className="hover:text-brand">
+            Orders
+          </Link>
+          <Link href="/cart" className="relative hover:text-brand">
+            <FiShoppingCart size={20} />
+            {items.length > 0 && (
+              <span className="absolute -top-2 -right-2 bg-brand text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
+                {items.length}
+              </span>
+            )}
+          </Link>
 
           {user ? (
             <button
@@ -70,7 +48,7 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="bg-black text-white px-4 py-2 rounded-full hover:bg-neutral-800"
+              className="rounded-full bg-black px-3 py-1.5 text-white hover:bg-neutral-800 sm:px-4 sm:py-2"
             >
               Sign in
             </Link>

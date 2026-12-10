@@ -7,14 +7,29 @@ export async function GET(req) {
     const { searchParams } = new URL(req.url);
     const category = searchParams.get("category");
     const vendorId = searchParams.get("vendor");
+    const requestedLimit = Number(searchParams.get("limit"));
+    const take = Number.isInteger(requestedLimit) && requestedLimit > 0
+      ? Math.min(requestedLimit, 100)
+      : 100;
 
     const products = await prisma.product.findMany({
       where: {
         ...(category ? { category } : {}),
         ...(vendorId ? { vendorId } : {}),
       },
-      include: { vendor: { select: { id: true, name: true } } },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        image: true,
+        category: true,
+        price: true,
+        vendorId: true,
+        createdAt: true,
+        vendor: { select: { id: true, name: true } },
+      },
       orderBy: { createdAt: "desc" },
+      take,
     });
 
     return NextResponse.json(products);

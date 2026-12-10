@@ -8,6 +8,10 @@ export async function GET(req) {
 
   const { searchParams } = new URL(req.url);
   const status = searchParams.get("status");
+  const requestedLimit = Number(searchParams.get("limit"));
+  const take = Number.isInteger(requestedLimit) && requestedLimit > 0
+    ? Math.min(requestedLimit, 100)
+    : 100;
 
   // Customers see their own orders; riders see orders assigned to them plus
   // unclaimed orders that are ready for pickup; vendors/admins see everything.
@@ -19,11 +23,21 @@ export async function GET(req) {
 
   const orders = await prisma.order.findMany({
     where,
-    include: {
+    select: {
+      id: true,
+      customerId: true,
+      riderId: true,
+      items: true,
+      totalAmount: true,
+      deliveryAddress: true,
+      paymentMethod: true,
+      status: true,
+      createdAt: true,
       customer: { select: { id: true, name: true, phone: true } },
       rider: { select: { id: true, name: true, phone: true } },
     },
     orderBy: { createdAt: "desc" },
+    take,
   });
 
   return NextResponse.json(orders);

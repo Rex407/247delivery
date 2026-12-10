@@ -46,11 +46,13 @@ model Product {
   image       String?
   category    String?
   price       Float
-  available   Boolean  @default(true)
   vendorId    String?
   vendor      User?    @relation("VendorProducts", fields: [vendorId], references: [id])
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([vendorId, createdAt])
+  @@index([category, createdAt])
 }
 
 model Order {
@@ -66,4 +68,8 @@ model Order {
   status          OrderStatus @default(pending)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
+
+  @@index([customerId, createdAt])
+  @@index([riderId, status, createdAt])
+  @@index([status, createdAt])
 }

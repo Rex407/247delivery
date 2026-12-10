@@ -8,6 +8,12 @@ export async function GET(req) {
     return NextResponse.json({ message: "Forbidden" }, { status: 403 });
   }
 
+  const { searchParams } = new URL(req.url);
+  const requestedLimit = Number(searchParams.get("limit"));
+  const take = Number.isInteger(requestedLimit) && requestedLimit > 0
+    ? Math.min(requestedLimit, 100)
+    : 100;
+
   const users = await prisma.user.findMany({
     select: {
       id: true,
@@ -18,6 +24,7 @@ export async function GET(req) {
       createdAt: true,
     },
     orderBy: { createdAt: "desc" },
+    take,
   });
 
   return NextResponse.json(users);

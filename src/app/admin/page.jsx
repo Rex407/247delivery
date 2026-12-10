@@ -14,11 +14,14 @@ function AdminDashboard() {
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
 
-  const loadAll = () => {
-    api.get("/users").then(setUsers);
-    api.get("/orders").then(setOrders);
-    api.get("/products").then(setProducts);
-  };
+  const loadAll = () =>
+    Promise.all([api.get("/users"), api.get("/orders"), api.get("/products")]).then(
+      ([nextUsers, nextOrders, nextProducts]) => {
+        setUsers(nextUsers);
+        setOrders(nextOrders);
+        setProducts(nextProducts);
+      }
+    );
 
   useEffect(() => {
     loadAll();

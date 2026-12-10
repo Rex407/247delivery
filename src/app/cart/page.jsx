@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
@@ -46,35 +47,63 @@ export default function CartPage() {
   return (
     <div className="min-h-screen">
       <Navbar />
-      <main className="max-w-3xl mx-auto px-6 py-10">
-        <h1 className="text-3xl font-bold mb-6">Your cart</h1>
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+        <h1 className="mb-6 text-3xl font-bold">Your cart</h1>
 
         {items.length === 0 ? (
-          <p className="text-neutral-400">Your cart is empty.</p>
+          <section className="rounded-2xl border border-dashed border-neutral-300 bg-white px-5 py-12 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-2xl text-brand" aria-hidden="true">
+              +
+            </div>
+            <h2 className="mt-4 text-lg font-semibold">Your cart is empty</h2>
+            <p className="mt-2 text-sm text-neutral-500">Browse the menu and add something you love.</p>
+            <Link
+              href="/"
+              className="mt-6 inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-6 font-semibold text-white hover:opacity-90"
+            >
+              Browse products
+            </Link>
+          </section>
         ) : (
           <div className="space-y-4">
             {items.map((i) => (
               <div
                 key={i.product.id}
-                className="flex items-center justify-between border-b border-neutral-200 pb-4"
+                className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="font-medium">{i.product.name}</p>
                   <p className="text-sm text-neutral-500">
                     MWK {i.product.price?.toLocaleString()}
                   </p>
+                  <p className="mt-1 text-sm font-semibold text-neutral-800">
+                    Subtotal: MWK {(i.product.price * i.qty).toLocaleString()}
+                  </p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <input
-                    type="number"
-                    min="1"
-                    value={i.qty}
-                    onChange={(e) => updateQty(i.product.id, Number(e.target.value))}
-                    className="w-16 border border-neutral-300 rounded p-1 text-center"
-                  />
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => updateQty(i.product.id, i.qty - 1)}
+                    disabled={i.qty <= 1}
+                    aria-label={`Decrease ${i.product.name} quantity`}
+                    className="h-11 w-11 rounded-full border border-neutral-300 text-xl font-medium disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    −
+                  </button>
+                  <span className="min-w-6 text-center font-semibold" aria-live="polite">
+                    {i.qty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => updateQty(i.product.id, i.qty + 1)}
+                    aria-label={`Increase ${i.product.name} quantity`}
+                    className="h-11 w-11 rounded-full border border-neutral-300 text-xl font-medium hover:border-brand"
+                  >
+                    +
+                  </button>
                   <button
                     onClick={() => removeItem(i.product.id)}
-                    className="text-sm text-red-500 hover:underline"
+                    className="ml-1 min-h-11 px-1 text-sm text-red-600 hover:underline"
                   >
                     Remove
                   </button>
@@ -82,15 +111,21 @@ export default function CartPage() {
               </div>
             ))}
 
-            <div className="pt-4">
+            <div className="rounded-xl border border-neutral-200 bg-white p-4">
+              <p className="flex justify-between text-lg font-bold">
+                <span>Subtotal</span>
+                <span>MWK {total.toLocaleString()}</span>
+              </p>
               <textarea
                 placeholder="Delivery address"
-                className="border border-neutral-300 rounded-lg p-3 w-full"
+                aria-label="Delivery address"
+                className="mt-4 w-full rounded-lg border border-neutral-300 p-3"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
               />
               <select
-                className="border border-neutral-300 rounded-lg p-3 w-full mt-3"
+                aria-label="Payment method"
+                className="mt-3 w-full rounded-lg border border-neutral-300 p-3"
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
               >
@@ -102,12 +137,12 @@ export default function CartPage() {
 
             {error && <p className="text-red-500 text-sm">{error}</p>}
 
-            <div className="flex items-center justify-between pt-4">
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
               <span className="text-lg font-bold">Total: MWK {total.toLocaleString()}</span>
               <button
                 onClick={placeOrder}
                 disabled={placing}
-                className="bg-brand text-white px-6 py-3 rounded-full font-medium hover:opacity-90 disabled:opacity-50"
+                className="min-h-12 rounded-full bg-brand px-6 font-semibold text-white hover:opacity-90 disabled:opacity-50"
               >
                 {placing ? "Placing order…" : "Place order"}
               </button>
