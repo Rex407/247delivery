@@ -24,6 +24,13 @@ enum OrderStatus {
   cancelled
 }
 
+enum SupportTicketStatus {
+  open
+  waiting_customer
+  waiting_admin
+  closed
+}
+
 model User {
   id        String    @id @default(cuid())
   name      String
@@ -37,6 +44,8 @@ model User {
   products       Product[] @relation("VendorProducts")
   ordersAsCustomer Order[] @relation("CustomerOrders")
   ordersAsRider    Order[] @relation("RiderOrders")
+  supportTickets   SupportTicket[] @relation("CustomerSupportTickets")
+  supportMessages  SupportMessage[] @relation("SupportMessageSender")
 }
 
 model Product {
@@ -68,8 +77,39 @@ model Order {
   status          OrderStatus @default(pending)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
+  supportTickets SupportTicket[]
 
   @@index([customerId, createdAt])
   @@index([riderId, status, createdAt])
   @@index([status, createdAt])
+}
+
+model SupportTicket {
+  id         String              @id @default(cuid())
+  customerId String
+  customer   User                @relation("CustomerSupportTickets", fields: [customerId], references: [id], onDelete: Cascade)
+  orderId    String?
+  order      Order?              @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  subject    String
+  status     SupportTicketStatus @default(open)
+  messages   SupportMessage[]
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  @@index([customerId, updatedAt])
+  @@index([orderId])
+  @@index([status, updatedAt])
+}
+
+model SupportMessage {
+  id         String        @id @default(cuid())
+  ticketId   String
+  ticket     SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderId   String
+  sender     User          @relation("SupportMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  senderRole Role
+  body       String
+  createdAt  DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
 }

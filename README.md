@@ -58,6 +58,10 @@ npx prisma db push   # creates tables from prisma/schema.prisma
 npm run dev
 ```
 
+After pulling a change that updates `prisma/schema.prisma`, stop the dev server,
+run `npx prisma db push` again to apply the new tables and indexes to your
+configured database, then restart the dev server with `npm run dev`.
+
 App runs at `http://localhost:3000`.
 
 ### 3. Deploy to Vercel
