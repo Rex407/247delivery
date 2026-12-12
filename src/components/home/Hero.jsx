@@ -1,65 +1,90 @@
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
+
+const CITIES = ["Lilongwe", "Blantyre", "Mzuzu"];
 
 export default function Hero({ search, onSearchChange }) {
+  const [city, setCity] = useState("Lilongwe");
+  const [area, setArea] = useState("");
+  const [locationMessage, setLocationMessage] = useState("");
+
+  const useCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationMessage("Location isn't available on this device. Enter your area below.");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      () =>
+        setLocationMessage(
+          "Location detected, but automatic delivery-area matching isn't set up yet. Enter your area below."
+        ),
+      () => setLocationMessage("Location access was unavailable. Enter your area below."),
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+    );
+  };
+
   return (
-    <section className="relative isolate overflow-hidden bg-gradient-to-br from-orange-50 via-orange-100 to-amber-100">
-      <div aria-hidden="true" className="absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-orange-200/50 sm:right-8 sm:top-8 sm:h-96 sm:w-96" />
-      <div aria-hidden="true" className="absolute bottom-0 right-[18%] -z-10 h-24 w-24 rounded-full bg-amber-200/60 blur-2xl sm:h-40 sm:w-40" />
+    <section className="bg-[#f3f3f3] px-4 pb-7 pt-5 sm:pb-9 sm:pt-7">
+      <div className="mx-auto max-w-6xl">
+        <div className="mx-auto w-full max-w-sm rounded-2xl bg-white p-4 shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:p-5">
+          <label htmlFor="delivery-city" className="sr-only">
+            Choose your city
+          </label>
+          <select
+            id="delivery-city"
+            value={city}
+            onChange={(event) => setCity(event.target.value)}
+            className="min-h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-800 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+          >
+            {CITIES.map((cityName) => (
+              <option key={cityName} value={cityName}>
+                {cityName}
+              </option>
+            ))}
+          </select>
 
-      <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12 lg:py-24">
-        <div className="max-w-2xl">
-          <p className="inline-flex min-h-9 items-center rounded-full border border-orange-200 bg-white/70 px-4 text-sm font-semibold text-orange-800">
-            Your neighbourhood, delivered
-          </p>
-          <h1 className="mt-5 max-w-xl text-4xl font-bold leading-[1.08] tracking-tight text-neutral-950 sm:text-5xl lg:text-6xl">
-            Good things are closer than you think.
-          </h1>
-          <p className="mt-5 max-w-xl text-base leading-7 text-neutral-700 sm:text-lg">
-            Discover local food, drinks and parcels from trusted vendors in Lilongwe, Blantyre and beyond.
-          </p>
+          <label htmlFor="delivery-area" className="sr-only">
+            Delivery area
+          </label>
+          <input
+            id="delivery-area"
+            value={area}
+            onChange={(event) => setArea(event.target.value)}
+            placeholder="Delivery area (e.g. Area 25)"
+            className="mt-2 min-h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-800 outline-none transition placeholder:text-neutral-500 focus:border-brand focus:ring-2 focus:ring-brand/20"
+          />
 
-          <div className="mt-7 rounded-2xl border border-white/80 bg-white p-2 shadow-lg shadow-orange-900/10 sm:flex sm:items-center">
-            <label htmlFor="product-search" className="sr-only">
-              Search products and vendors
-            </label>
+          <button
+            type="button"
+            onClick={useCurrentLocation}
+            className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-brand transition hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+          >
+            <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 fill-current">
+              <path d="M10 1.75a6.25 6.25 0 0 0-6.25 6.24c0 4.52 5.37 9.64 5.6 9.86a.94.94 0 0 0 1.3 0c.23-.22 5.6-5.34 5.6-9.86A6.25 6.25 0 0 0 10 1.75Zm0 8.5a2.25 2.25 0 1 1 0-4.5 2.25 2.25 0 0 1 0 4.5Z" />
+            </svg>
+            Use my current location
+          </button>
+          {locationMessage && (
+            <p role="status" className="text-center text-xs text-neutral-600">
+              {locationMessage}
+            </p>
+          )}
+
+          <div className="mt-2 flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2">
+            <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-sm text-brand">
+              🔎
+            </span>
             <input
               id="product-search"
               type="search"
               value={search}
               onChange={(event) => onSearchChange(event.target.value)}
-              placeholder="What are you looking for?"
-              className="min-h-12 w-full rounded-xl border-0 bg-transparent px-3 text-base text-neutral-900 outline-none placeholder:text-neutral-500 focus-visible:ring-2 focus-visible:ring-brand sm:flex-1"
+              placeholder="Search products or businesses"
+              aria-label="Search products or businesses"
+              className="min-w-0 flex-1 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-500 focus-visible:ring-2 focus-visible:ring-brand"
             />
-            <a
-              href="#products"
-              className="mt-2 flex min-h-12 items-center justify-center rounded-xl bg-brand px-6 text-center font-semibold text-white transition hover:bg-orange-700 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:mt-0"
-            >
-              Browse products
-            </a>
-          </div>
-
-          <Link
-            href="/register"
-            className="mt-4 inline-flex min-h-11 items-center rounded-xl px-2 font-semibold text-neutral-800 underline decoration-orange-400 decoration-2 underline-offset-4 transition hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-          >
-            Become a vendor or rider
-            <span aria-hidden="true" className="ml-2">→</span>
-          </Link>
-        </div>
-
-        <div className="relative hidden min-h-[320px] items-center justify-center lg:flex" aria-hidden="true">
-          <div className="absolute h-72 w-72 rounded-full border border-orange-300/70" />
-          <div className="absolute h-56 w-56 rounded-full border border-orange-300/70" />
-          <div className="relative flex h-48 w-48 items-center justify-center rounded-[2.5rem] bg-white/80 text-8xl shadow-2xl shadow-orange-900/10">
-            🛵
-          </div>
-          <div className="absolute right-8 top-12 rounded-2xl border border-white bg-white px-4 py-3 text-sm font-semibold text-neutral-800 shadow-lg">
-            Made nearby <span className="ml-1">📍</span>
-          </div>
-          <div className="absolute bottom-10 left-4 rounded-2xl border border-white bg-white px-4 py-3 text-sm font-semibold text-neutral-800 shadow-lg">
-            On its way <span className="ml-1">📦</span>
           </div>
         </div>
       </div>

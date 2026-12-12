@@ -18,7 +18,6 @@ export default function CartPage() {
   const [error, setError] = useState("");
 
   const placeOrder = async () => {
-    if (!user) return router.push("/login");
     if (!address) return setError("Add a delivery address");
 
     setPlacing(true);
@@ -116,36 +115,64 @@ export default function CartPage() {
                 <span>Subtotal</span>
                 <span>MWK {total.toLocaleString()}</span>
               </p>
-              <textarea
-                placeholder="Delivery address"
-                aria-label="Delivery address"
-                className="mt-4 w-full rounded-lg border border-neutral-300 p-3"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-              />
-              <select
-                aria-label="Payment method"
-                className="mt-3 w-full rounded-lg border border-neutral-300 p-3"
-                value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
-              >
-                <option value="cash">Cash on delivery</option>
-                <option value="airtel_money">Airtel Money</option>
-                <option value="mpamba">Mpamba</option>
-              </select>
+              {user ? (
+                <>
+                  <textarea
+                    placeholder="Delivery address"
+                    aria-label="Delivery address"
+                    className="mt-4 w-full rounded-lg border border-neutral-300 p-3"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                  />
+                  <select
+                    aria-label="Payment method"
+                    className="mt-3 w-full rounded-lg border border-neutral-300 p-3"
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                  >
+                    <option value="cash">Cash on delivery</option>
+                    <option value="airtel_money">Airtel Money</option>
+                    <option value="mpamba">Mpamba</option>
+                  </select>
+                </>
+              ) : (
+                <div className="mt-4 rounded-xl bg-orange-50 p-4">
+                  <p className="font-semibold text-neutral-900">Ready to place your order?</p>
+                  <p className="mt-1 text-sm leading-6 text-neutral-700">
+                    Create a customer account or sign in to add your delivery details and checkout. Your cart will be here when you return.
+                  </p>
+                </div>
+              )}
             </div>
 
             {error && <p className="text-red-500 text-sm">{error}</p>}
 
             <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
               <span className="text-lg font-bold">Total: MWK {total.toLocaleString()}</span>
-              <button
-                onClick={placeOrder}
-                disabled={placing}
-                className="min-h-12 rounded-full bg-brand px-6 font-semibold text-white hover:opacity-90 disabled:opacity-50"
-              >
-                {placing ? "Placing order…" : "Place order"}
-              </button>
+              {user ? (
+                <button
+                  onClick={placeOrder}
+                  disabled={placing}
+                  className="min-h-12 rounded-full bg-brand px-6 font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                >
+                  {placing ? "Placing order…" : "Place order"}
+                </button>
+              ) : (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Link
+                    href="/register?next=%2Fcart"
+                    className="inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-6 text-center font-semibold text-white hover:opacity-90"
+                  >
+                    Create account to order
+                  </Link>
+                  <Link
+                    href="/login?next=%2Fcart"
+                    className="inline-flex min-h-12 items-center justify-center rounded-full border border-neutral-300 bg-white px-5 text-center font-semibold text-neutral-800 hover:border-brand"
+                  >
+                    Sign in
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
         )}

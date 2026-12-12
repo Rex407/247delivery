@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { ROLE_HOME } from "@/lib/constants";
 
-export default function RegisterPage() {
+export default function RegisterPage({ searchParams }) {
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -18,6 +18,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
   const router = useRouter();
+  const returnToCart = searchParams?.next === "/cart";
 
   const update = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
@@ -27,7 +28,11 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       const user = await register(form);
-      router.push(ROLE_HOME[user.role] || "/");
+      router.push(
+        user.role === "customer" && returnToCart
+          ? "/cart"
+          : ROLE_HOME[user.role] || "/"
+      );
     } catch (err) {
       setError(err.data?.message || "Registration failed");
     } finally {
@@ -90,7 +95,10 @@ export default function RegisterPage() {
         </form>
         <p className="text-sm text-neutral-500 mt-4">
           Already have an account?{" "}
-          <Link href="/login" className="text-black font-medium underline">
+          <Link
+            href={returnToCart ? "/login?next=%2Fcart" : "/login"}
+            className="text-black font-medium underline"
+          >
             Sign in
           </Link>
         </p>

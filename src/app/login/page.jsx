@@ -6,13 +6,14 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { ROLE_HOME } from "@/lib/constants";
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const router = useRouter();
+  const returnToCart = searchParams?.next === "/cart";
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -20,7 +21,11 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const user = await login(email, password);
-      router.push(ROLE_HOME[user.role] || "/");
+      router.push(
+        user.role === "customer" && returnToCart
+          ? "/cart"
+          : ROLE_HOME[user.role] || "/"
+      );
     } catch (err) {
       setError(err.data?.message || "Login failed");
     } finally {
@@ -59,7 +64,10 @@ export default function LoginPage() {
         </form>
         <p className="text-sm text-neutral-500 mt-4">
           No account?{" "}
-          <Link href="/register" className="text-black font-medium underline">
+          <Link
+            href={returnToCart ? "/register?next=%2Fcart" : "/register"}
+            className="text-black font-medium underline"
+          >
             Register
           </Link>
         </p>

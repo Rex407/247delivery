@@ -23,6 +23,11 @@ export default function ProductCard({ product }) {
         <p className="mt-1 text-sm text-neutral-500">
           {product.vendor?.name || "Local vendor"}
         </p>
+        {product.popularityCount > 0 && (
+          <p className="mt-1 text-xs font-medium text-orange-800">
+            Popular · {product.popularityCount} recent {product.popularityCount === 1 ? "order" : "orders"}
+          </p>
+        )}
         <p className="text-sm text-neutral-500 line-clamp-2 mt-1">{product.description}</p>
         <div className="flex items-center justify-between mt-4">
           <span className="font-bold">MWK {product.price?.toLocaleString()}</span>

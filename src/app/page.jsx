@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import ProductCard from "@/components/ProductCard";
 import CtaCards from "@/components/home/CtaCards";
+import BusinessDirectory, {
+  productMatchesBusinessCategory,
+} from "@/components/home/BusinessDirectory";
 import Footer from "@/components/home/Footer";
 import Hero from "@/components/home/Hero";
 import HowItWorks from "@/components/home/HowItWorks";
@@ -12,17 +15,6 @@ import TrustStrip from "@/components/home/TrustStrip";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { ROLE_HOME } from "@/lib/constants";
-
-const CATEGORY_SHORTCUTS = ["All", "Food", "Drinks", "Parcel"];
-
-function categoryIcon(category) {
-  const normalized = category.toLowerCase();
-  if (normalized === "all") return "✨";
-  if (normalized.includes("food")) return "🍲";
-  if (normalized.includes("drink")) return "🥤";
-  if (normalized.includes("parcel")) return "📦";
-  return "🛍️";
-}
 
 function ProductSkeleton() {
   return (
@@ -44,7 +36,8 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All");
+  const [category, setCategory] = useState("all");
+  const [vendorId, setVendorId] = useState(null);
 
   // Vendors, riders, and admins use their own dashboards.
   useEffect(() => {
@@ -55,23 +48,18 @@ export default function Home() {
 
   useEffect(() => {
     api
-      .get("/products")
+      .get("/products?sort=popular")
       .then(setProducts)
       .catch(() => setError("Couldn't load products. Please try again in a moment."))
       .finally(() => setLoading(false));
   }, []);
 
-  const categories = useMemo(() => {
-    const available = products
-      .map((product) => product.category)
-      .filter(Boolean);
-    return [...new Set([...CATEGORY_SHORTCUTS, ...available])];
-  }, [products]);
-
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
     return products.filter((product) => {
-      const matchesCategory = category === "All" || product.category === category;
+      const matchesCategory = productMatchesBusinessCategory(product, category);
+      const matchesVendor =
+        !vendorId || product.vendorId === vendorId || product.vendor?.id === vendorId;
       const searchableText = [
         product.name,
         product.description,
@@ -80,9 +68,21 @@ export default function Home() {
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
-      return matchesCategory && (!query || searchableText.includes(query));
+      return matchesCategory && matchesVendor && (!query || searchableText.includes(query));
     });
-  }, [products, search, category]);
+  }, [products, search, category, vendorId]);
+
+  const selectCategory = (categoryId) => {
+    setCategory(categoryId);
+    setVendorId(null);
+    document.getElementById("products")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const selectVendor = (selectedVendorId) => {
+    setCategory("all");
+    setVendorId(selectedVendorId);
+    document.getElementById("products")?.scrollIntoView({ behavior: "smooth" });
+  };
 
   if (ready && user && user.role !== "customer") return null;
 
@@ -91,45 +91,12 @@ export default function Home() {
       <Navbar />
       <main>
         <Hero search={search} onSearchChange={setSearch} />
-        <TrustStrip />
-
-        <section
-          aria-labelledby="categories-heading"
-          className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16"
-        >
-          <div className="mb-5">
-            <p className="text-sm font-semibold text-brand">Find your next favourite</p>
-            <h2 id="categories-heading" className="mt-1 text-2xl font-bold tracking-tight text-neutral-900">
-              Browse by category
-            </h2>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-            {categories.map((item) => {
-              const selected = category === item;
-              return (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => setCategory(item)}
-                  aria-pressed={selected}
-                  className={`flex min-h-[76px] items-center gap-3 rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
-                    selected
-                      ? "border-orange-200 bg-orange-50 shadow-sm"
-                      : "border-neutral-200 bg-white shadow-sm"
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-2xl shadow-sm"
-                  >
-                    {categoryIcon(item)}
-                  </span>
-                  <span className="font-semibold text-neutral-800">{item}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+        <BusinessDirectory
+          products={products}
+          loading={loading}
+          onSelectCategory={selectCategory}
+          onSelectVendor={selectVendor}
+        />
 
         <section
           id="products"
@@ -140,8 +107,11 @@ export default function Home() {
             <div>
               <p className="text-sm font-semibold text-brand">Good things, close by</p>
               <h2 id="products-heading" className="mt-1 text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-                Popular right now
+                Popular now
               </h2>
+              <p className="mt-1 text-sm text-neutral-600">
+                Ranked by completed orders from the last 30 days.
+              </p>
             </div>
             {!loading && !error && (
               <p className="text-sm text-neutral-500" aria-live="polite">
@@ -149,6 +119,25 @@ export default function Home() {
               </p>
             )}
           </div>
+
+          {(category !== "all" || vendorId || search) && (
+            <div className="mb-5 flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-neutral-600">
+                Showing {vendorId ? "selected business" : category === "all" ? "search results" : "selected service"}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCategory("all");
+                  setVendorId(null);
+                  setSearch("");
+                }}
+                className="min-h-10 rounded-full px-3 font-semibold text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                Clear filters
+              </button>
+            </div>
+          )}
 
           {loading && (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -187,6 +176,7 @@ export default function Home() {
           )}
         </section>
 
+        <TrustStrip />
         <HowItWorks />
         <CtaCards />
       </main>
