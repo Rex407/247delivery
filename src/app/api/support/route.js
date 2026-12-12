@@ -24,12 +24,18 @@ const ticketSelection = {
 
 export async function GET(req) {
   const authUser = getUserFromRequest(req);
-  if (!authUser || !["customer", "admin"].includes(authUser.role)) {
+  if (!authUser || !["customer", "rider", "admin"].includes(authUser.role)) {
     return NextResponse.json({ message: "Forbidden" }, { status: 403 });
   }
 
+  let where = { customerId: authUser.id };
+  if (authUser.role === "admin") where = {};
+  if (authUser.role === "rider") {
+    where = { order: { riderId: authUser.id } };
+  }
+
   const tickets = await prisma.supportTicket.findMany({
-    where: authUser.role === "admin" ? {} : { customerId: authUser.id },
+    where,
     select: ticketSelection,
     orderBy: { updatedAt: "desc" },
     take: 100,

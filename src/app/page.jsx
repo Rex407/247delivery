@@ -4,9 +4,38 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import ProductCard from "@/components/ProductCard";
+import CtaCards from "@/components/home/CtaCards";
+import Footer from "@/components/home/Footer";
+import Hero from "@/components/home/Hero";
+import HowItWorks from "@/components/home/HowItWorks";
+import TrustStrip from "@/components/home/TrustStrip";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { ROLE_HOME } from "@/lib/constants";
+
+const CATEGORY_SHORTCUTS = ["All", "Food", "Drinks", "Parcel"];
+
+function categoryIcon(category) {
+  const normalized = category.toLowerCase();
+  if (normalized === "all") return "✨";
+  if (normalized.includes("food")) return "🍲";
+  if (normalized.includes("drink")) return "🥤";
+  if (normalized.includes("parcel")) return "📦";
+  return "🛍️";
+}
+
+function ProductSkeleton() {
+  return (
+    <div className="animate-pulse overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+      <div className="aspect-square bg-neutral-100" />
+      <div className="space-y-3 p-4">
+        <div className="h-3 w-1/4 rounded bg-neutral-100" />
+        <div className="h-5 w-2/3 rounded bg-neutral-100" />
+        <div className="h-4 w-1/2 rounded bg-neutral-100" />
+      </div>
+    </div>
+  );
+}
 
 export default function Home() {
   const { user, ready } = useAuth();
@@ -17,8 +46,7 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
 
-  // Vendors/riders/admins have their own dashboards — bounce them there
-  // instead of showing the customer storefront.
+  // Vendors, riders, and admins use their own dashboards.
   useEffect(() => {
     if (ready && user && user.role !== "customer") {
       router.replace(ROLE_HOME[user.role]);
@@ -29,14 +57,17 @@ export default function Home() {
     api
       .get("/products")
       .then(setProducts)
-      .catch(() => setError("Couldn't load products."))
+      .catch(() => setError("Couldn't load products. Please try again in a moment."))
       .finally(() => setLoading(false));
   }, []);
 
-  const categories = useMemo(
-    () => ["All", ...new Set(products.map((product) => product.category).filter(Boolean))],
-    [products]
-  );
+  const categories = useMemo(() => {
+    const available = products
+      .map((product) => product.category)
+      .filter(Boolean);
+    return [...new Set([...CATEGORY_SHORTCUTS, ...available])];
+  }, [products]);
+
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
     return products.filter((product) => {
@@ -56,80 +87,110 @@ export default function Home() {
   if (ready && user && user.role !== "customer") return null;
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-neutral-50">
       <Navbar />
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Delivery App</h1>
-        <p className="mt-2 text-neutral-500">Food and parcel delivery platform</p>
+      <main>
+        <Hero search={search} onSearchChange={setSearch} />
+        <TrustStrip />
 
-        <section className="mt-7" aria-label="Find products">
-          <label htmlFor="product-search" className="sr-only">
-            Search products
-          </label>
-          <input
-            id="product-search"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search products or vendors"
-            className="w-full rounded-xl border border-neutral-300 px-4 py-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-          />
-          <div className="mt-3 flex gap-2 overflow-x-auto pb-2" aria-label="Filter by category">
-            {categories.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setCategory(item)}
-                aria-pressed={category === item}
-                className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
-                  category === item
-                    ? "border-brand bg-brand text-white"
-                    : "border-neutral-200 bg-white text-neutral-600 hover:border-brand"
-                }`}
-              >
-                {item}
-              </button>
-            ))}
+        <section
+          aria-labelledby="categories-heading"
+          className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16"
+        >
+          <div className="mb-5">
+            <p className="text-sm font-semibold text-brand">Find your next favourite</p>
+            <h2 id="categories-heading" className="mt-1 text-2xl font-bold tracking-tight text-neutral-900">
+              Browse by category
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+            {categories.map((item) => {
+              const selected = category === item;
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setCategory(item)}
+                  aria-pressed={selected}
+                  className={`flex min-h-[76px] items-center gap-3 rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
+                    selected
+                      ? "border-orange-200 bg-orange-50 shadow-sm"
+                      : "border-neutral-200 bg-white shadow-sm"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-2xl shadow-sm"
+                  >
+                    {categoryIcon(item)}
+                  </span>
+                  <span className="font-semibold text-neutral-800">{item}</span>
+                </button>
+              );
+            })}
           </div>
         </section>
 
-        {loading && (
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading products">
-            {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className="animate-pulse overflow-hidden rounded-2xl border border-neutral-200">
-                <div className="aspect-square bg-neutral-100" />
-                <div className="space-y-3 p-4">
-                  <div className="h-3 w-1/4 rounded bg-neutral-100" />
-                  <div className="h-5 w-2/3 rounded bg-neutral-100" />
-                  <div className="h-4 w-1/2 rounded bg-neutral-100" />
-                </div>
-              </div>
-            ))}
+        <section
+          id="products"
+          aria-labelledby="products-heading"
+          className="mx-auto max-w-6xl scroll-mt-24 px-4 py-14 sm:px-6 sm:py-20"
+        >
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-brand">Good things, close by</p>
+              <h2 id="products-heading" className="mt-1 text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
+                Popular right now
+              </h2>
+            </div>
+            {!loading && !error && (
+              <p className="text-sm text-neutral-500" aria-live="polite">
+                {filteredProducts.length} {filteredProducts.length === 1 ? "item" : "items"}
+              </p>
+            )}
           </div>
-        )}
-        {error && (
-          <p role="alert" className="mt-8 rounded-xl bg-red-50 p-4 text-red-700">
-            {error}
-          </p>
-        )}
 
-        {!loading && !error && products.length === 0 && (
-          <p className="mt-8 rounded-xl border border-dashed border-neutral-300 p-6 text-center text-neutral-500">
-            No products yet. Check back soon.
-          </p>
-        )}
-        {!loading && !error && products.length > 0 && filteredProducts.length === 0 && (
-          <p className="mt-8 rounded-xl border border-dashed border-neutral-300 p-6 text-center text-neutral-500">
-            No products match your search. Try another name or category.
-          </p>
-        )}
+          {loading && (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }, (_, index) => (
+                <ProductSkeleton key={index} />
+              ))}
+            </div>
+          )}
 
-        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+          {!loading && error && (
+            <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-800">
+              {error}
+            </div>
+          )}
+
+          {!loading && !error && products.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-8 text-center">
+              <p className="text-lg font-semibold text-neutral-800">Good things are on the way</p>
+              <p className="mt-2 text-sm text-neutral-600">There are no products to show just yet. Please check back soon.</p>
+            </div>
+          )}
+
+          {!loading && !error && products.length > 0 && filteredProducts.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-8 text-center">
+              <p className="text-lg font-semibold text-neutral-800">No matches this time</p>
+              <p className="mt-2 text-sm text-neutral-600">Try another search or choose a different category.</p>
+            </div>
+          )}
+
+          {!loading && !error && filteredProducts.length > 0 && (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+              {filteredProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        <HowItWorks />
+        <CtaCards />
       </main>
+      <Footer />
     </div>
   );
 }

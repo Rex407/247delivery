@@ -4,7 +4,7 @@ import { getUserFromRequest } from "@/lib/auth";
 
 export async function POST(req, { params }) {
   const authUser = getUserFromRequest(req);
-  if (!authUser || !["customer", "admin"].includes(authUser.role)) {
+  if (!authUser || !["customer", "rider", "admin"].includes(authUser.role)) {
     return NextResponse.json({ message: "Forbidden" }, { status: 403 });
   }
 
@@ -20,12 +20,21 @@ export async function POST(req, { params }) {
 
     const ticket = await prisma.supportTicket.findUnique({
       where: { id: params.id },
-      select: { id: true, customerId: true, status: true },
+      select: {
+        id: true,
+        customerId: true,
+        status: true,
+        order: { select: { riderId: true } },
+      },
     });
     if (!ticket) {
       return NextResponse.json({ message: "Support request not found" }, { status: 404 });
     }
-    if (authUser.role !== "admin" && ticket.customerId !== authUser.id) {
+    const canReply =
+      authUser.role === "admin" ||
+      (authUser.role === "customer" && ticket.customerId === authUser.id) ||
+      (authUser.role === "rider" && ticket.order?.riderId === authUser.id);
+    if (!canReply) {
       return NextResponse.json({ message: "Forbidden" }, { status: 403 });
     }
     if (ticket.status === "closed") {

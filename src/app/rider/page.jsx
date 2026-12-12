@@ -15,12 +15,26 @@ const NEXT_STATUS = {
 function RiderDashboard() {
   const { user } = useAuth();
   const [orders, setOrders] = useState([]);
+  const [supportTickets, setSupportTickets] = useState([]);
+  const [ticketReplies, setTicketReplies] = useState({});
+  const [supportError, setSupportError] = useState("");
+  const [supportNotice, setSupportNotice] = useState("");
 
-  const load = () => api.get("/orders").then(setOrders);
+  const load = () =>
+    api.get("/orders").then(setOrders).catch(() => {});
+  const loadSupport = () =>
+    api
+      .get("/support")
+      .then(setSupportTickets)
+      .catch(() => setSupportError("Could not load admin messages."));
 
   useEffect(() => {
     load();
-    const interval = setInterval(load, 8000);
+    loadSupport();
+    const interval = setInterval(() => {
+      load();
+      loadSupport();
+    }, 8000);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -43,10 +57,25 @@ function RiderDashboard() {
     load();
   };
 
+  const replyToTicket = async (ticketId) => {
+    const message = (ticketReplies[ticketId] || "").trim();
+    if (!message) return;
+    setSupportError("");
+    setSupportNotice("");
+    try {
+      await api.post(`/support/${ticketId}/messages`, { message });
+      setTicketReplies((previous) => ({ ...previous, [ticketId]: "" }));
+      setSupportNotice("Reply sent.");
+      await loadSupport();
+    } catch (error) {
+      setSupportError(error.data?.message || "Could not send your reply.");
+    }
+  };
+
   return (
     <div className="min-h-screen">
       <Navbar />
-      <main className="max-w-3xl mx-auto px-6 py-10">
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
         <h1 className="text-3xl font-bold mb-1">Rider dashboard</h1>
         <p className="text-neutral-500 mb-8">{user.name}</p>
 
@@ -75,6 +104,96 @@ function RiderDashboard() {
               </div>
             ))}
           </div>
+        </section>
+
+        <section className="mb-10" aria-labelledby="rider-support-heading">
+          <h2 id="rider-support-heading" className="mb-3 font-semibold">
+            Admin messages ({supportTickets.length})
+          </h2>
+          {supportError && (
+            <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+              {supportError}
+            </p>
+          )}
+          {supportNotice && (
+            <p role="status" className="mb-3 rounded-xl bg-green-50 p-3 text-sm text-green-800">
+              {supportNotice}
+            </p>
+          )}
+          {supportTickets.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-neutral-300 p-5 text-sm text-neutral-500">
+              No admin messages for your assigned deliveries.
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {supportTickets.map((ticket) => (
+                <article key={ticket.id} className="rounded-2xl border border-orange-200 bg-orange-50/40 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-semibold">{ticket.subject}</h3>
+                      {ticket.order && (
+                        <p className="mt-1 text-xs text-neutral-500">
+                          Order #{ticket.order.id.slice(-6)} · {ticket.customer?.name || "Customer"}
+                        </p>
+                      )}
+                    </div>
+                    <span className="text-xs capitalize text-neutral-500">
+                      {ticket.status.replaceAll("_", " ")}
+                    </span>
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    {ticket.messages.map((message) => (
+                      <div
+                        key={message.id}
+                        className={`rounded-xl p-3 text-sm ${
+                          message.senderRole === "rider"
+                            ? "ml-8 bg-brand text-white"
+                            : "mr-8 bg-white text-neutral-800"
+                        }`}
+                      >
+                        <p className="mb-1 text-xs font-semibold opacity-75">
+                          {message.senderRole === "rider"
+                            ? "You"
+                            : message.senderRole === "admin"
+                              ? "247Delivery"
+                              : ticket.customer?.name || "Customer"}
+                        </p>
+                        <p className="whitespace-pre-wrap">{message.body}</p>
+                      </div>
+                    ))}
+                  </div>
+                  {ticket.status !== "closed" ? (
+                    <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                      <textarea
+                        value={ticketReplies[ticket.id] || ""}
+                        onChange={(event) =>
+                          setTicketReplies((previous) => ({
+                            ...previous,
+                            [ticket.id]: event.target.value,
+                          }))
+                        }
+                        maxLength={2000}
+                        rows={2}
+                        aria-label={`Reply to ${ticket.subject}`}
+                        placeholder="Write a reply"
+                        className="min-h-11 min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white p-3 text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => replyToTicket(ticket.id)}
+                        disabled={!(ticketReplies[ticket.id] || "").trim()}
+                        className="min-h-11 rounded-lg bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50"
+                      >
+                        Reply
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-xs text-neutral-500">This conversation is closed.</p>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="mb-10">

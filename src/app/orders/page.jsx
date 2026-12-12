@@ -9,8 +9,12 @@ import { STATUS_COLOR, STATUS_FLOW, STATUS_LABEL } from "@/lib/constants";
 export default function OrdersPage() {
   const { user, ready } = useAuth();
   const [orders, setOrders] = useState([]);
+  const [supportTickets, setSupportTickets] = useState([]);
+  const [ticketReplies, setTicketReplies] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [supportError, setSupportError] = useState("");
+  const [supportNotice, setSupportNotice] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -31,16 +35,45 @@ export default function OrdersPage() {
         .finally(() => {
           if (active) setLoading(false);
         });
+    const loadSupport = () =>
+      api
+        .get("/support")
+        .then((data) => {
+          if (active) setSupportTickets(data);
+        })
+        .catch(() => {
+          if (active) setSupportError("Couldn't load delivery messages.");
+        });
     load();
+    loadSupport();
 
     // Vercel's serverless functions don't hold persistent socket connections,
     // so live status is done with light polling instead of Socket.IO.
-    const interval = setInterval(load, 8000);
+    const interval = setInterval(() => {
+      load();
+      loadSupport();
+    }, 8000);
     return () => {
       active = false;
       clearInterval(interval);
     };
   }, [user]);
+
+  const replyToTicket = async (ticketId) => {
+    const message = (ticketReplies[ticketId] || "").trim();
+    if (!message) return;
+    setSupportError("");
+    setSupportNotice("");
+    try {
+      await api.post(`/support/${ticketId}/messages`, { message });
+      setTicketReplies((previous) => ({ ...previous, [ticketId]: "" }));
+      setSupportNotice("Reply sent.");
+      const data = await api.get("/support");
+      setSupportTickets(data);
+    } catch (replyError) {
+      setSupportError(replyError.data?.message || "Could not send your reply.");
+    }
+  };
 
   if (!ready) {
     return (
@@ -162,6 +195,74 @@ export default function OrdersPage() {
                   )}
                 </div>
               )}
+
+              {supportTickets
+                .filter((ticket) => ticket.order?.id === o.id)
+                .map((ticket) => (
+                  <section key={ticket.id} className="mt-5 rounded-xl border border-orange-200 bg-orange-50/40 p-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <h2 className="font-semibold text-neutral-900">{ticket.subject}</h2>
+                      <span className="text-xs capitalize text-neutral-500">
+                        {ticket.status.replaceAll("_", " ")}
+                      </span>
+                    </div>
+                    <div className="mt-3 space-y-2">
+                      {ticket.messages.map((message) => (
+                        <div
+                          key={message.id}
+                          className={`rounded-xl p-3 text-sm ${
+                            message.senderRole === "customer"
+                              ? "ml-8 bg-brand text-white"
+                              : "mr-8 bg-white text-neutral-800"
+                          }`}
+                        >
+                          <p className="mb-1 text-xs font-semibold opacity-75">
+                            {message.senderRole === "customer" ? "You" : "247Delivery"}
+                          </p>
+                          <p className="whitespace-pre-wrap">{message.body}</p>
+                        </div>
+                      ))}
+                    </div>
+                    {supportNotice && (
+                      <p role="status" className="mt-3 rounded-lg bg-green-50 p-2 text-xs text-green-800">
+                        {supportNotice}
+                      </p>
+                    )}
+                    {supportError && (
+                      <p role="alert" className="mt-3 rounded-lg bg-red-50 p-2 text-xs text-red-700">
+                        {supportError}
+                      </p>
+                    )}
+                    {ticket.status !== "closed" ? (
+                      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                        <textarea
+                          value={ticketReplies[ticket.id] || ""}
+                          onChange={(event) =>
+                            setTicketReplies((previous) => ({
+                              ...previous,
+                              [ticket.id]: event.target.value,
+                            }))
+                          }
+                          maxLength={2000}
+                          rows={2}
+                          aria-label={`Reply to ${ticket.subject}`}
+                          placeholder="Write a reply"
+                          className="min-h-11 min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white p-3 text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => replyToTicket(ticket.id)}
+                          disabled={!(ticketReplies[ticket.id] || "").trim()}
+                          className="min-h-11 rounded-lg bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50"
+                        >
+                          Reply
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-xs text-neutral-500">This conversation is closed.</p>
+                    )}
+                  </section>
+                ))}
             </article>
           ))}
         </div>
