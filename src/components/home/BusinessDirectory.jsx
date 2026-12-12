@@ -1,14 +1,14 @@
 export const BUSINESS_CATEGORIES = [
-  { id: "restaurants", name: "Restaurants", icon: "🍲", matches: ["food", "restaurant", "restaurants"] },
-  { id: "order-anything", name: "Order anything", icon: "🛵", matches: [] },
+  { id: "restaurants", name: "Restaurants", icon: "🍽️", matches: ["food", "restaurant", "restaurants"] },
+  { id: "order-anything", name: "Order anything", icon: "🛍️", matches: [] },
   { id: "butcheries", name: "Butcheries", icon: "🥩", matches: ["butchery", "butcher", "meat"] },
-  { id: "gas", name: "Gas", icon: "🧯", matches: ["gas", "cooking gas"] },
+  { id: "gas", name: "Gas", icon: "🔥", matches: ["gas", "cooking gas"] },
   { id: "pharmacies", name: "Pharmacies", icon: "💊", matches: ["pharmacy", "pharmacies", "medicine"] },
   { id: "drinks-water", name: "Drinks & water", icon: "🥤", matches: ["drink", "drinks", "beverage", "water"] },
   { id: "groceries", name: "Groceries", icon: "🥬", matches: ["grocery", "groceries", "supermarket"] },
-  { id: "city-to-city", name: "Local courier & city to city", icon: "📦", matches: ["parcel", "counter", "city to city", "courier"] },
+  { id: "city-to-city", name: "Local counter & city to city", icon: "📦", matches: ["parcel", "counter", "city to city", "courier"] },
   { id: "convenience", name: "Convenience store", icon: "🏪", matches: ["convenience", "convenience store"] },
-  { id: "laundry", name: "Laundry service", icon: "🧺", matches: ["laundry", "dry cleaning", "dry-cleaning"] },
+  { id: "laundry", name: "Laundry services", icon: "🧺", matches: ["laundry", "dry cleaning", "dry-cleaning"] },
 ];
 
 export function productMatchesBusinessCategory(product, categoryId) {
@@ -33,7 +33,8 @@ function getVendors(products, categoryId) {
     if (!name) continue;
 
     const id = product.vendorId || product.vendor?.id || name;
-    const vendor = vendors.get(id) || { id, name, popularityCount: 0 };
+    const vendor = vendors.get(id) || { id, name, productCount: 0, popularityCount: 0 };
+    vendor.productCount += 1;
     vendor.popularityCount += product.popularityCount || 0;
     vendors.set(id, vendor);
   }
@@ -41,95 +42,85 @@ function getVendors(products, categoryId) {
   return [...vendors.values()].sort(
     (a, b) =>
       b.popularityCount - a.popularityCount ||
+      b.productCount - a.productCount ||
       a.name.localeCompare(b.name)
   );
 }
 
-function PartnerCard({ title, icon, vendors, loading, onSelectVendor }) {
+export default function BusinessDirectory({ products, loading, onSelectCategory, onSelectVendor }) {
   return (
-    <article className="flex min-h-[58px] items-center gap-3 rounded-xl border border-neutral-200 bg-white px-3 py-2 shadow-sm">
-      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-50 text-sm">
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1">
-        <h3 className="text-xs font-semibold text-neutral-800">{title}</h3>
-        {loading ? (
-          <p className="mt-0.5 text-[10px] text-neutral-500">Loading partners…</p>
-        ) : vendors.length > 0 ? (
-          <div className="mt-0.5 flex flex-wrap gap-x-2">
-            {vendors.slice(0, 3).map((vendor) => (
-              <button
-                key={vendor.id}
-                type="button"
-                onClick={() => onSelectVendor(vendor.id)}
-                className="text-left text-[10px] text-neutral-600 underline decoration-neutral-300 underline-offset-2 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-              >
-                {vendor.name}
-              </button>
-            ))}
-            {vendors.length > 3 && (
-              <span className="text-[10px] text-neutral-500">+{vendors.length - 3} more</span>
-            )}
-          </div>
-        ) : (
-          <p className="mt-0.5 text-[10px] text-neutral-500">Register your business to be featured</p>
-        )}
+    <section
+      aria-labelledby="businesses-heading"
+      className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16"
+    >
+      <div className="mb-5 max-w-2xl">
+        <p className="text-sm font-semibold text-brand">Local favourites, all in one place</p>
+        <h2 id="businesses-heading" className="mt-1 text-2xl font-bold tracking-tight text-neutral-900">
+          Featured local businesses
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-neutral-600">
+          Browse services around you. Business names appear here as local vendors list their products.
+        </p>
       </div>
-    </article>
-  );
-}
 
-export default function BusinessDirectory({
-  products,
-  loading,
-  onSelectCategory,
-  onSelectVendor,
-}) {
-  const transporters = getVendors(products, "city-to-city");
-  const stores = getVendors(products, "all");
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {BUSINESS_CATEGORIES.map((category) => {
+          const vendors = getVendors(products, category.id);
+          const visibleVendors = vendors.slice(0, 2);
 
-  return (
-    <section aria-label="Browse local businesses" className="bg-[#f3f3f3] px-4 pb-8">
-      <div className="mx-auto max-w-3xl">
-        <div className="grid grid-cols-4 gap-2 sm:gap-3">
-          {BUSINESS_CATEGORIES.map((category) => (
-            <button
+          return (
+            <article
               key={category.id}
-              type="button"
-              onClick={() => onSelectCategory(category.id)}
-              className="flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-neutral-100 bg-white px-1.5 py-2 text-center shadow-[0_3px_10px_rgba(0,0,0,0.04)] transition hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="flex min-h-44 flex-col rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5"
             >
-              <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-50 text-xl">
-                {category.icon}
-              </span>
-              <span className="text-[9px] font-semibold leading-tight text-brand sm:text-[10px]">
-                {category.name}
-              </span>
-            </button>
-          ))}
-        </div>
+              <button
+                type="button"
+                onClick={() => onSelectCategory(category.id)}
+                className="flex min-h-11 items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              >
+                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-2xl">
+                  {category.icon}
+                </span>
+                <span className="font-semibold text-neutral-900">{category.name}</span>
+              </button>
 
-        <div className="mt-6">
-          <h2 className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">
-            Partner with #247Delivery
-          </h2>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <PartnerCard
-              title="Transporters"
-              icon="🚚"
-              vendors={transporters}
-              loading={loading}
-              onSelectVendor={onSelectVendor}
-            />
-            <PartnerCard
-              title="Restaurants & stores"
-              icon="🏬"
-              vendors={stores}
-              loading={loading}
-              onSelectVendor={onSelectVendor}
-            />
-          </div>
-        </div>
+              <div className="mt-3 flex flex-1 flex-col border-t border-neutral-100 pt-3">
+                {loading ? (
+                  <p className="text-sm text-neutral-500">Finding local businesses…</p>
+                ) : visibleVendors.length > 0 ? (
+                  <>
+                    <p className="mb-1 text-xs font-medium text-neutral-500">
+                      {vendors.length} {vendors.length === 1 ? "local business" : "local businesses"}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {visibleVendors.map((vendor) => (
+                        <button
+                          key={vendor.id}
+                          type="button"
+                          onClick={() => onSelectVendor(category.id, vendor.id)}
+                          className="min-h-10 rounded-full border border-orange-200 bg-orange-50 px-3 text-left text-sm font-medium text-orange-900 transition hover:bg-orange-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                        >
+                          {vendor.name}
+                        </button>
+                      ))}
+                    </div>
+                    {vendors.length > visibleVendors.length && (
+                      <p className="mt-2 text-xs text-neutral-500">
+                        +{vendors.length - visibleVendors.length} more
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-sm text-neutral-500">
+                    {category.id === "order-anything"
+                      ? "Explore products from all listed businesses."
+                      : "More local businesses coming soon."}
+                  </p>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

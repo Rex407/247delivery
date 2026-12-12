@@ -78,8 +78,8 @@ export default function Home() {
     document.getElementById("products")?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const selectVendor = (selectedVendorId) => {
-    setCategory("all");
+  const selectVendor = (categoryId, selectedVendorId) => {
+    setCategory(categoryId);
     setVendorId(selectedVendorId);
     document.getElementById("products")?.scrollIntoView({ behavior: "smooth" });
   };
@@ -91,6 +91,7 @@ export default function Home() {
       <Navbar />
       <main>
         <Hero search={search} onSearchChange={setSearch} />
+        <TrustStrip />
         <BusinessDirectory
           products={products}
           loading={loading}
@@ -176,7 +177,6 @@ export default function Home() {
           )}
         </section>
 
-        <TrustStrip />
         <HowItWorks />
         <CtaCards />
       </main>
